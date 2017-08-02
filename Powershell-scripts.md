@@ -1,4 +1,4 @@
-# Start
+# Commands
 
 ## Uptime
     PS H:\> Get-WmiObject -Class Win32_OperatingSystem -ComputerName . | Select-object -Property LastBootUpTime
@@ -37,3 +37,35 @@
     H:                                                        4               399691089346560               145044164018688
     P:                                                        4                  125829115904                  102334033920
     S:                                                        4                  125829115904                  102334033920
+
+# Script
+Return an XML file : 
+
+    $oResponse = New-Object –TypeName PSObject
+    
+    $uptime = gwmi Win32_OperatingSystem | select LastBootUpTime
+    $oResponse | Add-Member –MemberType NoteProperty -Name Uptime -Value $uptime.LastBootUpTime
+    
+    $load = gwmi Win32_Processor | select LoadPercentage
+    $oResponse | Add-Member –MemberType NoteProperty -Name Load_1m -Value $load.LoadPercentage
+    $oResponse | Add-Member –MemberType NoteProperty -Name Load_5m -Value $load.LoadPercentage
+    $oResponse | Add-Member –MemberType NoteProperty -Name Load_15m -Value $load.LoadPercentage
+    
+    $computerMem = gwmi Win32_ComputerSystem | select TotalPhysicalMemory
+    $computerMem.TotalPhysicalMemory = $computerMem.TotalPhysicalMemory / 1024
+    $oResponse | Add-Member –MemberType NoteProperty -Name PhysicalMem_Total -Value $computerMem.TotalPhysicalMemory
+    
+    $osMem = gwmi Win32_OperatingSystem | select TotalVirtualMemorySize,TotalVisibleMemorySize,FreePhysicalMemory,FreeVirtualMemory
+    $oResponse | Add-Member –MemberType NoteProperty -Name PhysicalMem_Free -Value $osMem.FreePhysicalMemory
+    $oResponse | Add-Member –MemberType NoteProperty -Name VirtualMem_Total -Value $osMem.TotalVirtualMemorySize
+    $oResponse | Add-Member –MemberType NoteProperty -Name VirtualMem_Free -Value $osMem.FreeVirtualMemory
+    $oResponse | Add-Member –MemberType NoteProperty -Name VisibleMem_Total -Value $osMem.TotalVisibleMemorySize
+    
+    $arDisks = gwmi Win32_LogicalDisk | select Name,DriveType,Size,FreeSpace
+    foreach($disk in $arDisks) {
+        $oResponse | Add-Member –MemberType NoteProperty -Name "Disk_$($disk.Name)_Total" -Value $disk.Size
+        $oResponse | Add-Member –MemberType NoteProperty -Name "Disk_$($disk.Name)_Free" -Value $disk.FreeSpace
+    }
+    
+    Write-Output $oResponse | convertTo-Xml -As String -NoTypeInformation
+
