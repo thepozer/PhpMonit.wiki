@@ -69,3 +69,6 @@ Return an XML file :
     
     Write-Output $oResponse | convertTo-Xml -As String -NoTypeInformation
 
+
+    $sBody = Write-Output $oResponse | convertTo-Xml -As String -NoTypeInformation
+    Invoke-RestMethod  https://[]/data -Body $sBody -Method POST 
